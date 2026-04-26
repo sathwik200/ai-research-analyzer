@@ -1,19 +1,27 @@
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List
 import io
 import re
+from sqlalchemy.orm import Session
+from passlib.context import CryptContext
 
 from parser import extract_text_from_pdf, extract_skills
 from scoring import score_skills
 from gap import COMPANY_DATA, analyze_gap, calculate_match_score
 from recommendation import generate_recommendations
 
+from database import engine, Base, get_db
+import models
+
+# Create database tables
+models.Base.metadata.create_all(bind=engine)
+
 app = FastAPI(title="AI Carrer Gap Analyzer")
 
-# In-memory user database
-users_db = {}
+# Password hashing setup
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 class UserCredentials(BaseModel):
     username: str
@@ -37,8 +45,10 @@ def read_root():
     return {"message": "Welcome to AI Carrer Gap Analyzer API"}
 
 @app.post("/signup")
-async def signup(creds: UserCredentials):
-    if creds.username in users_db:
+async def signup(creds: UserCredentials, db: Session = Depends(get_db)):
+    # Check if user exists
+    existing_user = db.query(models.User).filter(models.User.username == creds.username).first()
+    if existing_user:
         raise HTTPException(status_code=400, detail="Username already exists")
         
     pwd = creds.password
@@ -48,14 +58,27 @@ async def signup(creds: UserCredentials):
             detail="Password must be at least 8 characters long, contain an uppercase letter, a lowercase letter, a number, and a special character."
         )
         
-    users_db[creds.username] = creds.password
+    # Hash password and save to db
+    hashed_password = pwd_context.hash(pwd)
+    new_user = models.User(username=creds.username, password_hash=hashed_password)
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    
     return {"message": "User created successfully"}
 
 @app.post("/login")
-async def login(creds: UserCredentials):
-    if creds.username not in users_db or users_db[creds.username] != creds.password:
+async def login(creds: UserCredentials, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(models.User.username == creds.username).first()
+    if not user or not pwd_context.verify(creds.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid username or password")
-    return {"message": "Login successful", "username": creds.username}
+    return {"message": "Login successful", "username": user.username}
+
+@app.get("/admin/users")
+async def get_all_users(db: Session = Depends(get_db)):
+    users = db.query(models.User).all()
+    # Don't return passwords!
+    return [{"id": u.id, "username": u.username} for u in users]
 
 @app.post("/upload_resume")
 async def upload_resume(file: UploadFile = File(...)):
