@@ -10,7 +10,7 @@ from scoring import score_skills
 from gap import COMPANY_DATA, analyze_gap, calculate_match_score
 from recommendation import generate_recommendations
 
-app = FastAPI(title="AI Career Gap Analyzer")
+app = FastAPI(title="AI Carrer Gap Analyzer")
 
 # In-memory user database
 users_db = {}
@@ -34,7 +34,7 @@ class ManualAnalysisRequest(BaseModel):
 
 @app.get("/")
 def read_root():
-    return {"message": "Welcome to AI Career Gap Analyzer API"}
+    return {"message": "Welcome to AI Carrer Gap Analyzer API"}
 
 @app.post("/signup")
 async def signup(creds: UserCredentials):

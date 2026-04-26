@@ -15,7 +15,7 @@ const LandingPage = ({ onNavigateToAuth }) => {
             <Compass size={28} color="white" />
           </div>
           <span style={{ background: 'linear-gradient(to right, #fff, #a78bfa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            GapAnalyzer
+            AI Carrer Gap Analyzer
           </span>
         </motion.div>
         

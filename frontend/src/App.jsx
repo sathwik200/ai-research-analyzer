@@ -91,7 +91,7 @@ function App() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8 }}
             >
-              AI Career Gap Analyzer
+              AI Carrer Gap Analyzer
             </motion.h1>
             <motion.p 
               initial={{ opacity: 0 }}
